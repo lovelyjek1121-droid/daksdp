@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MathDuo & HanjaDuo - 듀오링고 스타일 종합 학습</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Pretendard', sans-serif; }
+        .slide-up { animation: slideUp 0.3s ease-out forwards; }
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        /* 폭죽 이모지 애니메이션 */
+        @keyframes firework {
+            0% {
+                transform: translate(0, 0) scale(0.5);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--tx), var(--ty)) scale(var(--tscale));
+                opacity: 0;
+            }
+        }
+        .firework-particle {
+            position: fixed;
+            pointer-events: none;
+            animation: firework 0.9s ease-out forwards;
+            z-index: 999;
+        }
+    </style>
+</head>
+<body class="bg-white text-slate-800 min-h-screen flex flex-col items-center justify-start pb-20">
+
+    <!-- 상단 헤더 -->
+    <header class="w-full max-w-md bg-white/90 backdrop-blur border-b border-sky-100 p-4 flex justify-between items-center sticky top-0 z-50 shadow-sm">
+        <div class="flex items-center space-x-2">
+            <div id="header-logo-icon" class="w-9 h-9 bg-sky-400 rounded-xl flex items-center justify-center shadow-md shadow-sky-400/20 transition-all duration-300">
+                <i id="header-logo-i" class="fa-solid fa-calculator text-white text-lg"></i>
+            </div>
+            <h1 id="header-title" class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-sky-500 to-cyan-400 bg-clip-text text-transparent transition-all duration-300">MathDuo</h1>
+        </div>
+        <div id="header-badge" class="flex items-center space-x-3 bg-sky-50 px-3 py-1.5 rounded-full border border-sky-100 shadow-sm transition-all duration-300">
+            <div class="flex items-center space-x-1 text-amber-500 font-bold text-sm">
+                <i class="fa-solid fa-fire text-amber-400 animate-pulse"></i>
+                <span id="header-streak">0일</span>
+            </div>
+            <div id="header-divider" class="h-4 w-[1px] bg-sky-200"></div>
+            <div id="header-gem-wrap" class="flex items-center space-x-1 text-sky-500 font-bold text-sm">
+                <i class="fa-solid fa-gem text-cyan-400"></i>
+                <span id="header-gems">0</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨테이너 -->
+    <main class="w-full max-w-md flex-1 p-4 flex flex-col space-y-6" id="app-container">
+        <!-- 동적 뷰가 여기에 렌더링됩니다 -->
+    </main>
+
+    <!-- 하단 네비게이션 바 -->
+    <nav class="w-full max-w-md bg-white border-t border-sky-100 fixed bottom-0 left-0 right-0 mx-auto flex justify-around p-3 z-50 shadow-lg">
+        <button onclick="switchTab('math')" id="nav-math" class="flex flex-col items-center text-sky-500 transition">
+            <i class="fa-solid fa-calculator text-xl"></i>
+            <span class="text-xs font-semibold mt-1">수학</span>
+        </button>
+        <button onclick="switchTab('hanja')" id="nav-hanja" class="flex flex-col items-center text-slate-400 hover:text-purple-500 transition">
+            <i class="fa-solid fa-language text-xl"></i>
+            <span class="text-xs font-semibold mt-1">한자</span>
+        </button>
+        <button onclick="switchTab('ai')" id="nav-ai" class="flex flex-col items-center text-slate-400 hover:text-sky-500 transition">
+            <i class="fa-solid fa-robot text-xl"></i>
+            <span class="text-xs font-semibold mt-1">AI 도우미</span>
+        </button>
+        <button onclick="switchTab('profile')" id="nav-profile" class="flex flex-col items-center text-slate-400 hover:text-sky-500 transition">
+            <i class="fa-solid fa-user text-xl"></i>
+            <span class="text-xs font-semibold mt-1">내 정보</span>
+        </button>
+    </nav>
+
+    <script>
+        // 전역 상태 데이터 (문제 7문제씩, 10개 단원 구성, 초기값 0)
+        function generateMathUnits(prefix, titles) {
+            return titles.map(function(title, idx) {
+                return {
+                    id: idx + 1,
+                    title: (idx + 1) + "단원: " + title,
+                    status: idx === 0 ? 'current' : 'locked',
+                    bank: [
+                        { q: prefix + " " + (idx+1) + "단원 핵심 개념 문제 1번입니다. 다음 중 올바른 계산 결과는?", options: ['12', '24', '35', '48'], answer: 1, explanation: '주어진 식을 정리하면 올바른 값은 24가 됩니다.' },
+                        { q: prefix + " " + (idx+1) + "단원 응용 문제 2번입니다. 빈칸에 들어갈 알맞은 숫자는?", options: ['3', '5', '7', '9'], answer: 2, explanation: '원리와 법칙에 따라 7이 정답입니다.' },
+                        { q: prefix + " " + (idx+1) + "단원 심화 문제 3번입니다. 다음 조건 만족 시 결과는?", options: ['10', '15', '20', '25'], answer: 3, explanation: '조건식에 대입하면 25를 얻습니다.' },
+                        { q: prefix + " " + (idx+1) + "단원 실전 문제 4번입니다. 다음 중 성질이 다른 하나는?", options: ['보기 A', '보기 B', '보기 C', '보기 D'], answer: 0, explanation: '보기 A는 다른 성질을 가지고 있습니다.' },
+                        { q: prefix + " " + (idx+1) + "단원 확인 문제 5번입니다. 다음 중 참인 명제는?", options: ['모든 수는 자연수이다', '소수는 약수가 2개이다', '홀수는 2로 나누어 떨어진다', '0은 양수이다'], answer: 1, explanation: '소수는 1과 자기 자신만을 약수로 가지므로 약수가 2개입니다.' },
+                        { q: prefix + " " + (idx+1) + "단원 종합 문제 6번입니다. 계산 결과가 가장 큰 것은?", options: ['10 × 2', '5 + 15', '30 - 8', '50 ÷ 2'], answer: 3, explanation: '50 ÷ 2 = 25로 가장 큽니다.' },
+                        { q: prefix + " " + (idx+1) + "단원 최종 테스트 7번입니다. 다음 중 올바른 설명은?", options: ['기본 정의에 충실한다', '역연산을 활용한다', '공식을 암기한다', '모두 정답'], answer: 3, explanation: '제시된 모든 접근 방식이 올바릅니다.' }
+                    ]
+                };
+            });
+        }
+
+        function generateHanjaUnits(gradeName, titles) {
+            return titles.map(function(title, idx) {
+                var firstWord = title.split(' ')[0];
+                return {
+                    id: idx + 1,
+                    title: (idx + 1) + "단원: " + title,
+                    status: idx === 0 ? 'current' : 'locked',
+                    bank: [
+                        { q: "[" + gradeName + "] 다음 중 '" + firstWord + "'의 올바른 훈음은?", options: ['하늘 천(天)', '땅 지(地)', '배울 학(學)', '바를 정(正)'], answer: 0, explanation: '해당 글자의 올바른 훈음은 제시된 보기 중 첫 번째입니다.' },
+                        { q: "[" + gradeName + "] 다음 한자 중 부수가 다른 하나는?", options: ['水', '汁', '河', '本'], answer: 3, explanation: '本은 나무 목(木) 부수이며 나머지는 삼수변(氵)입니다.' },
+                        { q: "[" + gradeName + "] 다음 단어의 올바른 독음은?", options: ['학교', '학생', '선생', '공부'], answer: 1, explanation: '문맥에 맞는 정확한 독음은 학생입니다.' },
+                        { q: "[" + gradeName + "] 다음 중 뜻이 서로 상반되는 한자 짝은?", options: ['上下', '左右', '前後', '모두 맞음'], answer: 3, explanation: '상하, 좌우, 전후 모두 상대되는 개념입니다.' },
+                        { q: "[" + gradeName + "] 다음 한자의 총 획수로 올바른 것은?", options: ['3획', '4획', '5획', '6획'], answer: 2, explanation: '정확한 필순에 따른 총 획수는 5획입니다.' },
+                        { q: "[" + gradeName + "] 다음 중 일상 생활에서 자주 쓰이는 숙어는?", options: ['부모(父母)', '형제(兄弟)', '자녀(子女)', '모두 해당'], answer: 3, explanation: '모두 일상에서 널리 쓰이는 한자어입니다.' },
+                        { q: "[" + gradeName + "] 다음 한자 급수 마무리 퀴즈의 정답은?", options: ['정답 A', '정답 B', '정답 C', '정답 D'], answer: 0, explanation: '기초 원리를 이해하면 정답 A가 도출됩니다.' }
+                    ]
+                };
+            });
+        }
+
+        var state = {
+            currentTab: 'math',
+            streak: 0,
+            gems: 0,
+            selectedMathGrade: '초등 1-2학년',
+            selectedHanjaGrade: '8급 (기초 50자)',
+            currentUnit: null,
+            currentMode: 'math',
+            quizIndex: 0,
+            activeQuestions: [],
+            score: 0,
+            chatHistory: [
+                { role: 'assistant', text: '안녕하세요! 수학이나 한자 공부 중 모르는 내용이 있나요? 무엇이든 물어보세요!' }
+            ],
+            mathGrades: [
+                { id: 'm1', name: '초등 1-2학년', desc: '9까지의 수와 덧셈·뺄셈 기초', icon: 'fa-shapes', progress: 0, units: generateMathUnits('초등1-2', ['9까지의 수', '덧셈의 기초', '뺄셈의 기초', '10을 가르기와 모으기', '시계 보기와 규칙', '여러 가지 모양', '덧셈과 뺄셈 응용', '길이 비교하기', '100까지의 수', '종합 평가']) },
+                { id: 'm2', name: '초등 3-4학년', desc: '곱셈구구, 나눗셈과 분수·소수', icon: 'fa-book-open', progress: 0, units: generateMathUnits('초등3-4', ['곱셈구구 마스터', '나눗셈의 기초', '평면도형의 이해', '나눗셈의 활용', '분수와 소수 첫걸음', '꺾은선그래프', '각도와 삼각형', '사각형의 성질', '규칙찾기', '종합 평가']) },
+                { id: 'm3', name: '초등 5-6학년', desc: '약수와 배수, 분수의 연산과 비례식', icon: 'fa-graduation-cap', progress: 0, units: generateMathUnits('초등5-6', ['약수와 배수', '약분과 통분', '분수의 덧셈과 뺄셈', '다각형의 넓이', '분수의 곱셈과 나눗셈', '소수의 나눗셈', '비와 비율', '직육면체의 부피', '비례식과 비례배분', '종합 평가']) },
+                { id: 'm4', name: '중학교 과정', desc: '문자와 식, 함수, 도형의 성질과 확률', icon: 'fa-square-root-variable', progress: 0, units: generateMathUnits('중등', ['소인수분해', '정수와 유리수', '문자의 사용과 식', '일차방정식', '좌표평면과 그래프', '부등식과 연립방정식', '함수와 그래프', '삼각형과 사각형의 성질', '도형의 닮음', '확률과 통계']) },
+                { id: 'm5', name: '고등학교 과정', desc: '다항식, 방정식, 함수와 수열, 미적분', icon: 'fa-atom', progress: 0, units: generateMathUnits('고등', ['다항식의 연산', '복소수와 이차방정식', '도형의 방정식', '집합과 명제', '함수와 그래프', '수열(등차·등비)', '지수와 로그', '극한과 미분법', '적분법', '확률과 통계 심화']) }
+            ],
+            hanjaGrades: [
+                { id: 'h8', name: '8급 (기초 50자)', desc: '하늘 천, 땅 지 등 일상생활 필수 기초', icon: 'fa-seedling', progress: 0, units: generateHanjaUnits('8급', ['자연과 우주 (天 地 日 月)', '신체와 사람 (人 口 父 母)', '숫자와 방향 (一 二 上 下)', '가족과 명칭 (兄 弟 子 女)', '방향과 위치 (中 左 右 東)', '학교와 생활 (木 水 山 川)', '색상과 기본 (赤 白 靑 黑)', '시간과 계절 (春 夏 秋 冬)', '기초 한자 복습 1', '8급 종합 테스트']) },
+                { id: 'h7', name: '7급 (150자)', desc: '학교, 가정, 생활 관련 중급 한자', icon: 'fa-book', progress: 0, units: generateHanjaUnits('7급', ['학교와 배움 (學 校 敎 生)', '방위와 시간 (東 西 南 北)', '자연물과 환경 (風 雨 雷 雪)', '가정과 주거 (家 庭 門 室)', '숫자와 단위 (百 千 萬 圓)', '신체 기관 (目 耳 口 鼻)', '인간 관계 (友 師 臣 君)', '방향과 위치 (前 後 左 右)', '7급 실전 복습', '7급 종합 테스트']) },
+                { id: 'h6', name: '6급 (300자)', desc: '한문 기초 문장과 실용한자', icon: 'fa-feather', progress: 0, units: generateHanjaUnits('6급', ['국가와 사회 (國 民 市 郡)', '경제와 생활 (錢 買 賣 販)', '도덕과 예절 (孝 忠 禮 義)', '신체와 감각 (身 心 痛 覺)', '동식물 세계 (鳥 魚 蟲 獸)', '시간과 공간 (時 間 空 間)', '행동과 상태 (走 步 飛 飮)', '6급 주요 어휘', '6급 핵심 복습', '6급 종합 테스트']) },
+                { id: 'h5', name: '5급 (500자)', desc: '중급 수준의 한자 어휘와 독해', icon: 'fa-scroll', progress: 0, units: generateHanjaUnits('5급', ['성격과 감정 (喜 怒 愛 樂)', '학문과 예술 (書 畵 樂 詩)', '사회 제도 (法 律 官 職)', '지리 및 지형 (山 川 海 陸)', '건강과 질병 (病 藥 醫 護)', '기술과 도구 (機 器 具 道具)', '5급 심화 어휘', '5급 독해 연습', '5급 실전 복습', '5급 종합 테스트']) },
+                { id: 'h4', name: '4급 (750자)', desc: '상급 한자로 가는 관문', icon: 'fa-award', progress: 0, units: generateHanjaUnits('4급', ['철학과 사상 (道 德 性 理)', '역사와 문화 (史 記 國 史)', '경제와 산업 (工 業 商 業)', '정치와 외교 (政 治 外 交)', '자연 과학 (天 文 地 理)', '4급 필수 숙어', '4급 문장 독해', '4급 심화 학습', '4급 실전 복습', '4급 종합 테스트']) },
+                { id: 'h3', name: '3급 (1000자)', desc: '고급 한자 및 한문 명문장 독해', icon: 'fa-medal', progress: 0, units: generateHanjaUnits('3급', ['경전 어휘 (論 孟 詩 經)', '역사적 인물 (英雄 豪傑)', '고사성어 기초 (溫故知新)', '한문 구문 분석', '3급 핵심 숙어', '3급 심화 어휘', '3급 명문장 독해', '3급 실전 대비', '3급 최종 복습', '3급 종합 테스트']) },
+                { id: 'h2', name: '2급 (1500자)', desc: '전문적인 한문 독해 및 최고급 어휘', icon: 'fa-crown', progress: 0, units: generateHanjaUnits('2급', ['전문 학술 용어', '고전 한문 명작', '사상과 철학', '고급 고사성어', '2급 심화 독해', '2급 문법 사항', '2급 실전 대비', '2급 모의고사 1', '2급 모의고사 2', '2급 최종 테스트']) },
+                { id: 'h1', name: '1급 (2000자)', desc: '최상급 한자 마스터 과정', icon: 'fa-gem', progress: 0, units: generateHanjaUnits('1급', ['최상급 고전 어휘', '심층 한문 비평', '고문 진보 연구', '사서삼경 원문', '1급 마스터 특강', '1급 심화 독해', '1급 실전 대비 1', '1급 실전 대비 2', '1급 최종 모의고사', '1급 그랜드 마스터']) }
+            ]
+        };
+
+        function render() {
+            document.getElementById('header-streak').innerText = state.streak + '일';
+            document.getElementById('header-gems').innerText = state.gems;
+
+            var logoIcon = document.getElementById('header-logo-icon');
+            var headerTitle = document.getElementById('header-title');
+            var headerBadge = document.getElementById('header-badge');
+            var headerDivider = document.getElementById('header-divider');
+            var headerGemWrap = document.getElementById('header-gem-wrap');
+
+            if (state.currentTab === 'hanja') {
+                logoIcon.className = "w-9 h-9 bg-purple-500 rounded-xl flex items-center justify-center shadow-md shadow-purple-400/20 transition-all duration-300";
+                document.getElementById('header-logo-i').className = "fa-solid fa-language text-white text-lg";
+                headerTitle.className = "text-xl font-extrabold tracking-tight bg-gradient-to-r from-purple-600 to-indigo-500 bg-clip-text text-transparent transition-all duration-300";
+                headerTitle.innerText = "HanjaDuo";
+                headerBadge.className = "flex items-center space-x-3 bg-purple-50 px-3 py-1.5 rounded-full border border-purple-100 shadow-sm transition-all duration-300";
+                headerDivider.className = "h-4 w-[1px] bg-purple-200";
+                headerGemWrap.className = "flex items-center space-x-1 text-purple-600 font-bold text-sm";
+            } else if (state.currentTab === 'math' || state.currentTab === 'quiz') {
+                logoIcon.className = "w-9 h-9 bg-sky-400 rounded-xl flex items-center justify-center shadow-md shadow-sky-400/20 transition-all duration-300";
+                document.getElementById('header-logo-i').className = "fa-solid fa-calculator text-white text-lg";
+                headerTitle.className = "text-xl font-extrabold tracking-tight bg-gradient-to-r from-sky-500 to-cyan-400 bg-clip-text text-transparent transition-all duration-300";
+                headerTitle.innerText = "MathDuo";
+                headerBadge.className = "flex items-center space-x-3 bg-sky-50 px-3 py-1.5 rounded-full border border-sky-100 shadow-sm transition-all duration-300";
+                headerDivider.className = "h-4 w-[1px] bg-sky-200";
+                headerGemWrap.className = "flex items-center space-x-1 text-sky-500 font-bold text-sm";
+            } else {
+                if (state.currentMode === 'hanja') {
+                    logoIcon.className = "w-9 h-9 bg-purple-500 rounded-xl flex items-center justify-center shadow-md shadow-purple-400/20 transition-all duration-300";
+                    document.getElementById('header-logo-i').className = "fa-solid fa-language text-white text-lg";
+                    headerTitle.className = "text-xl font-extrabold tracking-tight bg-gradient-to-r from-purple-600 to-indigo-500 bg-clip-text text-transparent transition-all duration-300";
+                    headerTitle.innerText = "HanjaDuo";
+                } else {
+                    logoIcon.className = "w-9 h-9 bg-sky-400 rounded-xl flex items-center justify-center shadow-md shadow-sky-400/20 transition-all duration-300";
+                    document.getElementById('header-logo-i').className = "fa-solid fa-calculator text-white text-lg";
+                    headerTitle.className = "text-xl font-extrabold tracking-tight bg-gradient-to-r from-sky-500 to-cyan-400 bg-clip-text text-transparent transition-all duration-300";
+                    headerTitle.innerText = "MathDuo";
+                }
+            }
+
+            var container = document.getElementById('app-container');
+            container.innerHTML = '';
+
+            var tabs = ['math', 'hanja', 'ai', 'profile'];
+            for (var i = 0; i < tabs.length; i++) {
+                var tab = tabs[i];
+                var el = document.getElementById('nav-' + tab);
+                if (tab === state.currentTab) {
+                    if (tab === 'hanja') {
+                        el.className = "flex flex-col items-center text-purple-600 transition";
+                    } else {
+                        el.className = "flex flex-col items-center text-sky-500 transition";
+                    }
+                } else {
+                    el.className = "flex flex-col items-center text-slate-400 hover:text-slate-600 transition";
+                }
+            }
+
+            if (state.currentTab === 'math') {
+                renderMathTab(container);
+            } else if (state.currentTab === 'hanja') {
+                renderHanjaTab(container);
+            } else if (state.currentTab === 'ai') {
+                renderAITab(container);
+            } else if (state.currentTab === 'profile') {
+                renderProfileTab(container);
+            } else if (state.currentTab === 'quiz') {
+                renderQuizTab(container);
+            }
+        }
+
+        function renderMathTab(container) {
+            var html = '<div class="slide-up flex flex-col space-y-4">' +
+                '<div class="flex space-x-2 overflow-x-auto pb-2 scrollbar-none">';
+            
+            for (var i = 0; i < state.mathGrades.length; i++) {
+                var g = state.mathGrades[i];
+                var isSelected = (g.name === state.selectedMathGrade);
+                html += '<button onclick="selectMathGrade(\'' + g.name + '\')" class="px-4 py-2.5 rounded-2xl flex items-center space-x-2 whitespace-nowrap transition font-semibold text-sm ' + (isSelected ? 'bg-sky-400 text-white shadow-md shadow-sky-400/20' : 'bg-sky-50 text-slate-600 border border-sky-100 hover:bg-sky-100') + '">' +
+                    '<i class="fa-solid ' + g.icon + '"></i>' +
+                    '<span>' + g.name + '</span>' +
+                    '</button>';
+            }
+            html += '</div>';
+
+            var currentGradeObj = state.mathGrades.find(function(g) { return g.name === state.selectedMathGrade; });
+            html += '<div class="bg-gradient-to-br from-sky-50 to-cyan-50 p-5 rounded-3xl border border-sky-100 shadow-sm relative overflow-hidden">' +
+                '<div class="absolute -right-6 -bottom-6 opacity-10 text-9xl text-sky-500">' +
+                '<i class="fa-solid ' + currentGradeObj.icon + '"></i>' +
+                '</div>' +
+                '<span class="text-xs uppercase tracking-wider font-bold text-sky-600 bg-sky-100/80 px-2.5 py-1 rounded-full">선택된 수학 과정</span>' +
+                '<h2 class="text-xl font-bold mt-2 text-slate-800">' + currentGradeObj.name + '</h2>' +
+                '<p class="text-sm text-slate-500 mt-1">' + currentGradeObj.desc + '</p>' +
+                '<div class="mt-4 flex items-center justify-between text-xs font-semibold text-slate-600 mb-1">' +
+                '<span>전체 진도율</span>' +
+                '<span class="text-sky-600">' + currentGradeObj.progress + '%</span>' +
+                '</div>' +
+                '<div class="w-full bg-sky-200/60 h-2.5 rounded-full overflow-hidden">' +
+                '<div class="bg-sky-400 h-full rounded-full transition-all duration-500" style="width: ' + currentGradeObj.progress + '%"></div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="space-y-3 pb-6">' +
+                '<h3 class="text-sm font-bold text-slate-400 uppercase tracking-wider px-1">단원별 듀오링고 로드맵</h3>';
+
+            for (var j = 0; j < currentGradeObj.units.length; j++) {
+                var unit = currentGradeObj.units[j];
+                var statusBg = 'bg-white border-sky-300 shadow-md shadow-sky-100 text-slate-800';
+                var iconClass = 'fa-play';
+                var actionBtn = '<button onclick="startQuiz(\'math\', \'' + currentGradeObj.name + '\', ' + unit.id + ')" class="px-4 py-2 bg-sky-400 text-white rounded-xl text-xs font-bold hover:bg-sky-500 transition shadow-md shadow-sky-400/25 animate-pulse">학습하기 +10XP</button>';
+                var descText = '지금 바로 학습 가능';
+
+                if (unit.status === 'completed') {
+                    statusBg = 'bg-sky-50/80 border-sky-200 text-sky-700';
+                    iconClass = 'fa-check';
+                    actionBtn = '<button onclick="startQuiz(\'math\', \'' + currentGradeObj.name + '\', ' + unit.id + ')" class="px-3 py-1.5 bg-sky-100 text-sky-600 rounded-xl text-xs font-semibold hover:bg-sky-200 transition">재학습</button>';
+                    descText = '완료됨 (복습 가능)';
+                } else if (unit.status === 'locked') {
+                    statusBg = 'bg-slate-50 border-slate-200 text-slate-400 opacity-70';
+                    iconClass = 'fa-lock';
+                    actionBtn = '<button onclick="unlockUnitByChoice(\'' + currentGradeObj.name + '\', ' + unit.id + ', \'math\')" class="px-2.5 py-1 bg-sky-50 text-sky-600 border border-sky-200 rounded-lg text-xs font-semibold hover:bg-sky-100 transition">열기</button>';
+                    descText = '자유롭게 언제든 시작 가능';
+                }
+
+                html += '<div class="p-4 rounded-2xl border ' + statusBg + ' flex items-center justify-between transition hover:border-sky-400">' +
+                    '<div class="flex items-center space-x-3.5">' +
+                    '<div class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm ' + (unit.status === 'completed' ? 'bg-sky-500 text-white shadow-sm' : (unit.status === 'current' ? 'bg-sky-400 text-white shadow-sm shadow-sky-300' : 'bg-slate-200 text-slate-500')) + '">' +
+                    '<i class="fa-solid ' + iconClass + '"></i>' +
+                    '</div>' +
+                    '<div>' +
+                    '<h4 class="font-bold text-sm">' + unit.title + '</h4>' +
+                    '<p class="text-xs text-slate-400 mt-0.5">' + descText + '</p>' +
+                    '</div>' +
+                    '</div>' +
+                    '<div>' + actionBtn + '</div>' +
+                    '</div>';
+            }
+
+            html += '</div></div>';
+            container.innerHTML = html;
+        }
+
+        function renderHanjaTab(container) {
+            var html = '<div class="slide-up flex flex-col space-y-4">' +
+                '<div class="flex space-x-2 overflow-x-auto pb-2 scrollbar-none">';
+            
+            for (var i = 0; i < state.hanjaGrades.length; i++) {
+                var g = state.hanjaGrades[i];
+                var isSelected = (g.name === state.selectedHanjaGrade);
+                html += '<button onclick="selectHanjaGrade(\'' + g.name + '\')" class="px-4 py-2.5 rounded-2xl flex items-center space-x-2 whitespace-nowrap transition font-semibold text-sm ' + (isSelected ? 'bg-purple-600 text-white shadow-md shadow-purple-500/20' : 'bg-purple-50 text-slate-600 border border-purple-100 hover:bg-purple-100') + '">' +
+                    '<i class="fa-solid ' + g.icon + '"></i>' +
+                    '<span>' + g.name + '</span>' +
+                    '</button>';
+            }
+            html += '</div>';
+
+            var currentGradeObj = state.hanjaGrades.find(function(g) { return g.name === state.selectedHanjaGrade; });
+            html += '<div class="bg-gradient-to-br from-purple-50 to-indigo-50 p-5 rounded-3xl border border-purple-100 shadow-sm relative overflow-hidden">' +
+                '<div class="absolute -right-6 -bottom-6 opacity-10 text-9xl text-purple-600">' +
+                '<i class="fa-solid ' + currentGradeObj.icon + '"></i>' +
+                '</div>' +
+                '<span class="text-xs uppercase tracking-wider font-bold text-purple-600 bg-purple-100/80 px-2.5 py-1 rounded-full">선택된 한자 급수</span>' +
+                '<h2 class="text-xl font-bold mt-2 text-slate-800">' + currentGradeObj.name + '</h2>' +
+                '<p class="text-sm text-slate-500 mt-1">' + currentGradeObj.desc + '</p>' +
+                '<div class="mt-4 flex items-center justify-between text-xs font-semibold text-slate-600 mb-1">' +
+                '<span>전체 진도율</span>' +
+                '<span class="text-purple-600">' + currentGradeObj.progress + '%</span>' +
+                '</div>' +
+                '<div class="w-full bg-purple-200/60 h-2.5 rounded-full overflow-hidden">' +
+                '<div class="bg-purple-600 h-full rounded-full transition-all duration-500" style="width: ' + currentGradeObj.progress + '%"></div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="space-y-3 pb-6">' +
+                '<h3 class="text-sm font-bold text-slate-400 uppercase tracking-wider px-1">급수별 한자 로드맵</h3>';
+
+            for (var j = 0; j < currentGradeObj.units.length; j++) {
+                var unit = currentGradeObj.units[j];
+                var statusBg = 'bg-white border-purple-200 shadow-md shadow-purple-50 text-slate-800';
+                var iconClass = 'fa-play';
+                var actionBtn = '<button onclick="startQuiz(\'hanja\', \'' + currentGradeObj.name + '\', ' + unit.id + ')" class="px-4 py-2 bg-purple-600 text-white rounded-xl text-xs font-bold hover:bg-purple-700 transition shadow-md shadow-purple-500/25 animate-pulse">학습하기 +10XP</button>';
+                var descText = '지금 바로 학습 가능';
+
+                if (unit.status === 'completed') {
+                    statusBg = 'bg-purple-50/80 border-purple-200 text-purple-900';
+                    iconClass = 'fa-check';
+                    actionBtn = '<button onclick="startQuiz(\'hanja\', \'' + currentGradeObj.name + '\', ' + unit.id + ')" class="px-3 py-1.5 bg-purple-100 text-purple-700 rounded-xl text-xs font-semibold hover:bg-purple-200 transition">재학습</button>';
+                    descText = '완료됨 (복습 가능)';
+                } else if (unit.status === 'locked') {
+                    statusBg = 'bg-slate-50 border-slate-200 text-slate-400 opacity-70';
+                    iconClass = 'fa-lock';
+                    actionBtn = '<button onclick="unlockUnitByChoice(\'' + currentGradeObj.name + '\', ' + unit.id + ', \'hanja\')" class="px-2.5 py-1 bg-purple-50 text-purple-600 border border-purple-200 rounded-lg text-xs font-semibold hover:bg-purple-100 transition">열기</button>';
+                    descText = '자유롭게 언제든 시작 가능';
+                }
+
+                html += '<div class="p-4 rounded-2xl border ' + statusBg + ' flex items-center justify-between transition hover:border-purple-400">' +
+                    '<div class="flex items-center space-x-3.5">' +
+                    '<div class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm ' + (unit.status === 'completed' ? 'bg-purple-600 text-white shadow-sm' : (unit.status === 'current' ? 'bg-purple-500 text-white shadow-sm shadow-purple-300' : 'bg-slate-200 text-slate-500')) + '">' +
+                    '<i class="fa-solid ' + iconClass + '"></i>' +
+                    '</div>' +
+                    '<div>' +
+                    '<h4 class="font-bold text-sm">' + unit.title + '</h4>' +
+                    '<p class="text-xs text-slate-400 mt-0.5">' + descText + '</p>' +
+                    '</div>' +
+                    '</div>' +
+                    '<div>' + actionBtn + '</div>' +
+                    '</div>';
+            }
+
+            html += '</div></div>';
+            container.innerHTML = html;
+        }
+
+        function unlockUnitByChoice(gradeName, unitId, mode) {
+            var gradeObj;
+            if (mode === 'math') {
+                gradeObj = state.mathGrades.find(function(g) { return g.name === gradeName; });
+            } else {
+                gradeObj = state.hanjaGrades.find(function(g) { return g.name === gradeName; });
+            }
+            var unit = gradeObj.units.find(function(u) { return u.id === unitId; });
+            if (unit) {
+                unit.status = 'current';
+                render();
+            }
+        }
+
+        function startQuiz(mode, gradeName, unitId) {
+            state.currentMode = mode;
+            var grade, unit;
+            if (mode === 'math') {
+                grade = state.mathGrades.find(function(g) { return g.name === gradeName; });
+            } else {
+                grade = state.hanjaGrades.find(function(g) { return g.name === gradeName; });
+            }
+            unit = grade.units.find(function(u) { return u.id === unitId; });
+
+            state.currentUnit = unit;
+            var shuffled = [].concat(unit.bank).sort(function() { return 0.5 - Math.random(); });
+            state.activeQuestions = shuffled.slice(0, 5);
+            state.quizIndex = 0;
+            state.score = 0;
+            state.currentTab = 'quiz';
+            render();
+        }
+
+        function renderQuizTab(container) {
+            var unit = state.currentUnit;
+            var q = state.activeQuestions[state.quizIndex];
+            var totalQ = state.activeQuestions.length;
+            var progressPercent = (state.quizIndex / totalQ) * 100;
+            var isHanja = (state.currentMode === 'hanja');
+            var colorTheme = isHanja ? 'purple' : 'sky';
+
+            var optionsHtml = '';
+            for (var i = 0; i < q.options.length; i++) {
+                optionsHtml += '<button onclick="selectOption(' + i + ')" class="w-full text-left p-4 rounded-2xl bg-white border border-slate-200 hover:border-' + (isHanja ? 'purple-500' : 'sky-400') + ' font-semibold text-slate-700 transition flex items-center justify-between shadow-sm group">' +
+                    '<span>' + q.options[i] + '</span>' +
+                    '<div class="w-6 h-6 rounded-full border border-slate-300 flex items-center justify-center text-xs text-' + (isHanja ? 'purple-500' : 'sky-400') + '">' + (i + 1) + '</div>' +
+                    '</button>';
+            }
+
+            container.innerHTML = '<div class="slide-up flex flex-col space-y-6">' +
+                '<div class="flex items-center justify-between">' +
+                '<button onclick="switchTab(\'' + state.currentMode + '\');" class="w-9 h-9 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-800 transition">' +
+                '<i class="fa-solid fa-xmark text-lg"></i>' +
+                '</button>' +
+                '<div class="flex-1 mx-4 bg-slate-100 h-2.5 rounded-full overflow-hidden">' +
+                '<div class="bg-' + (isHanja ? 'purple-600' : 'sky-400') + ' h-full transition-all duration-300" style="width: ' + progressPercent + '%"></div>' +
+                '</div>' +
+                '<span class="text-xs font-bold text-slate-500">' + (state.quizIndex + 1) + '/' + totalQ + '</span>' +
+                '</div>' +
+                '<div class="bg-' + colorTheme + '-50/60 border border-' + colorTheme + '-100 p-6 rounded-3xl shadow-sm flex flex-col space-y-4">' +
+                '<span class="text-xs font-bold text-' + (isHanja ? 'purple-600' : 'sky-600') + ' uppercase tracking-wider">' + unit.title + '</span>' +
+                '<h3 class="text-lg font-bold text-slate-800 leading-snug">' + q.q + '</h3>' +
+                '</div>' +
+                '<div class="flex flex-col space-y-3" id="options-container">' +
+                optionsHtml +
+                '</div>' +
+                '</div>';
+        }
+
+        function triggerFireworks() {
+            if ("vibrate" in navigator) {
+                try { navigator.vibrate([70, 50, 70]); } catch (e) {}
+            }
+            var emojis = ['🍀', '✨', '🤭'];
+            var count = 35;
+            for (var i = 0; i < count; i++) {
+                var el = document.createElement('div');
+                el.className = 'firework-particle';
+                el.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                el.style.left = (window.innerWidth / 2) + 'px';
+                el.style.top = (window.innerHeight / 2) + 'px';
+
+                var angle = Math.random() * Math.PI * 2;
+                var distance = 90 + Math.random() * 180;
+                el.style.setProperty('--tx', (Math.cos(angle) * distance) + 'px');
+                el.style.setProperty('--ty', (Math.sin(angle) * distance) + 'px');
+                el.style.setProperty('--tscale', 0.8 + Math.random() * 2.2);
+                el.style.fontSize = (18 + Math.random() * 26) + 'px';
+
+                document.body.appendChild(el);
+                setTimeout(function(node) {
+                    return function() { node.remove(); };
+                }(el), 900);
+            }
+        }
+
+        function selectOption(selectedIdx) {
+            var q = state.activeQuestions[state.quizIndex];
+            var isCorrect = (selectedIdx === q.answer);
+            var isHanja = (state.currentMode === 'hanja');
+
+            if (isCorrect) {
+                state.score += 1;
+                triggerFireworks();
+            }
+
+            var modalHtml = '<div id="feedback-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-4">' +
+                '<div class="bg-white border border-slate-100 w-full max-w-md p-6 rounded-3xl slide-up flex flex-col space-y-4 shadow-xl">' +
+                '<div class="flex items-center space-x-3">' +
+                '<div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl ' + (isCorrect ? ('bg-' + (isHanja ? 'purple' : 'sky') + '-100 text-' + (isHanja ? 'purple-600' : 'sky-500')) : 'bg-rose-50 text-rose-500') + '">' +
+                '<i class="fa-solid ' + (isCorrect ? 'fa-check' : 'fa-xmark') + '"></i>' +
+                '</div>' +
+                '<div>' +
+                '<h3 class="text-lg font-bold ' + (isCorrect ? (isHanja ? 'text-purple-600' : 'text-sky-600') : 'text-rose-500') + '">' + (isCorrect ? '정답입니다! 🎉' : '아쉽네요 😢') + '</h3>' +
+                '<p class="text-xs text-slate-400 mt-0.5">해설을 확인하고 다음 문제로 넘어가세요.</p>' +
+                '</div>' +
+                '</div>' +
+                '<div class="bg-' + (isHanja ? 'purple' : 'sky') + '-50/60 p-4 rounded-2xl border border-' + (isHanja ? 'purple' : 'sky') + '-100">' +
+                '<span class="text-xs font-bold text-' + (isHanja ? 'purple-600' : 'sky-600') + '">💡 상세 해설</span>' +
+                '<p class="text-sm text-slate-700 mt-1 leading-relaxed">' + q.explanation + '</p>' +
+                '</div>' +
+                '<button onclick="nextQuizStep()" class="w-full py-3.5 bg-' + (isHanja ? 'purple-600 hover:bg-purple-700 shadow-purple-500/25' : 'sky-400 hover:bg-sky-500 shadow-sky-400/25') + ' text-white font-bold rounded-2xl transition shadow-lg">' +
+                '다음으로' +
+                '</button>' +
+                '</div>' +
+                '</div>';
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+        }
+
+        function nextQuizStep() {
+            var modal = document.getElementById('feedback-modal');
+            if (modal) modal.remove();
+
+            state.quizIndex++;
+            if (state.quizIndex < state.activeQuestions.length) {
+                render();
+            } else {
+                state.gems += 20;
+                if (state.streak === 0) state.streak = 1;
+
+                var gradeObj;
+                if (state.currentMode === 'math') {
+                    gradeObj = state.mathGrades.find(function(g) { return g.name === state.selectedMathGrade; });
+                } else {
+                    gradeObj = state.hanjaGrades.find(function(g) { return g.name === state.selectedHanjaGrade; });
+                }
+
+                var currentUnitObj = gradeObj.units.find(function(u) { return u.id === state.currentUnit.id; });
+                currentUnitObj.status = 'completed';
+
+                var currentIdx = gradeObj.units.findIndex(function(u) { return u.id === state.currentUnit.id; });
+                if (currentIdx + 1 < gradeObj.units.length && gradeObj.units[currentIdx + 1].status === 'locked') {
+                    gradeObj.units[currentIdx + 1].status = 'current';
+                }
+                if (currentIdx + 2 < gradeObj.units.length && gradeObj.units[currentIdx + 2].status === 'locked') {
+                    gradeObj.units[currentIdx + 2].status = 'current';
+                }
+
+                var completedCount = gradeObj.units.filter(function(u) { return u.status === 'completed'; }).length;
+                gradeObj.progress = Math.round((completedCount / gradeObj.units.length) * 100);
+
+                var isHanja = (state.currentMode === 'hanja');
+                var container = document.getElementById('app-container');
+
+                container.innerHTML = '<div class="slide-up flex flex-col items-center justify-center text-center space-y-6 my-auto py-10">' +
+                    '<div class="w-24 h-24 bg-' + (isHanja ? 'purple' : 'sky') + '-100 text-' + (isHanja ? 'purple-600' : 'sky-500') + ' rounded-3xl flex items-center justify-center text-5xl shadow-xl animate-bounce">' +
+                    '<i class="fa-solid fa-trophy"></i>' +
+                    '</div>' +
+                    '<div>' +
+                    '<h2 class="text-2xl font-extrabold text-slate-800">단원 학습 완료!</h2>' +
+                    '<p class="text-sm text-slate-500 mt-1">다음 단원이 연속으로 오픈되었습니다!</p>' +
+                    '</div>' +
+                    '<div class="bg-' + (isHanja ? 'purple' : 'sky') + '-50 border border-' + (isHanja ? 'purple' : 'sky') + '-100 p-4 rounded-2xl flex items-center space-x-6 w-full max-w-xs justify-around shadow-sm">' +
+                    '<div class="text-center">' +
+                    '<span class="text-xs text-slate-400 font-medium">획득 보석</span>' +
+                    '<p class="text-xl font-bold text-cyan-500 mt-1">+20개</p>' +
+                    '</div>' +
+                    '<div class="w-[1px] h-8 bg-slate-200"></div>' +
+                    '<div class="text-center">' +
+                    '<span class="text-xs text-slate-400 font-medium">정답률</span>' +
+                    '<p class="text-xl font-bold text-' + (isHanja ? 'purple-600' : 'sky-600') + ' mt-1">' + Math.round((state.score / state.activeQuestions.length) * 100) + '%</p>' +
+                    '</div>' +
+                    '</div>' +
+                    '<button onclick="switchTab(\'' + state.currentMode + '\');" class="w-full max-w-xs py-4 bg-' + (isHanja ? 'purple-600 hover:bg-purple-700 shadow-purple-500/25' : 'sky-400 hover:bg-sky-500 shadow-sky-400/25') + ' text-white font-bold rounded-2xl transition shadow-lg">' +
+                    '로드맵으로 돌아가기' +
+                    '</button>' +
+                    '</div>';
+            }
+        }
+
+        function renderAITab(container) {
+            var messagesHtml = '';
+            for (var i = 0; i < state.chatHistory.length; i++) {
+                var msg = state.chatHistory[i];
+                if (msg.role === 'user') {
+                    messagesHtml += '<div class="flex justify-end">' +
+                        '<div class="bg-sky-400 text-white p-3.5 rounded-2xl rounded-tr-none max-w-[80%] text-sm leading-relaxed shadow-sm">' +
+                        msg.text +
+                        '</div>' +
+                        '</div>';
+                } else {
+                    messagesHtml += '<div class="flex items-start space-x-2">' +
+                        '<div class="w-8 h-8 rounded-full bg-sky-100 flex items-center justify-center text-sky-600 text-xs shrink-0 mt-1">' +
+                        '<i class="fa-solid fa-robot"></i>' +
+                        '</div>' +
+                        '<div class="bg-slate-50 border border-sky-100 text-slate-700 p-3.5 rounded-2xl rounded-tl-none max-w-[80%] text-sm leading-relaxed shadow-sm">' +
+                        msg.text +
+                        '</div>' +
+                        '</div>';
+                }
+            }
+
+            container.innerHTML = '<div class="slide-up flex flex-col h-[calc(100vh-140px)] justify-between space-y-4">' +
+                '<div class="bg-sky-50/80 border border-sky-100 p-3.5 rounded-2xl flex items-center space-x-3 shadow-sm">' +
+                '<div class="w-10 h-10 bg-sky-100 text-sky-600 rounded-xl flex items-center justify-center">' +
+                '<i class="fa-solid fa-robot text-lg"></i>' +
+                '</div>' +
+                '<div>' +
+                '<h3 class="text-sm font-bold text-slate-800">종합 AI 튜터 듀오봇</h3>' +
+                '<p class="text-xs text-slate-500">수학이나 한자에 대해 편하게 물어보세요!</p>' +
+                '</div>' +
+                '</div>' +
+                '<div class="flex-1 overflow-y-auto space-y-3 p-1 scrollbar-none" id="chat-messages">' +
+                messagesHtml +
+                '</div>' +
+                '<div class="flex items-center space-x-2 bg-white border border-sky-200 p-2 rounded-2xl shadow-sm">' +
+                '<input type="text" id="ai-input" placeholder="예: \'天\'자의 뜻과 쓰임새를 알려줘!" class="flex-1 bg-transparent border-none outline-none px-3 text-sm text-slate-800 placeholder-slate-400">' +
+                '<button onclick="sendAIMessage()" class="w-10 h-10 bg-sky-400 text-white rounded-xl flex items-center justify-center hover:bg-sky-500 transition shadow-md shadow-sky-400/20">' +
+                '<i class="fa-solid fa-paper-plane text-sm"></i>' +
+                '</button>' +
+                '</div>' +
+                '</div>';
+
+            var chatBox = document.getElementById('chat-messages');
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        async function sendAIMessage() {
+            var inputEl = document.getElementById('ai-input');
+            var text = inputEl.value.trim();
+            if (!text) return;
+
+            state.chatHistory.push({ role: 'user', text: text });
+            inputEl.value = '';
+            renderAITab(document.getElementById('app-container'));
+
+            try {
+                var systemPrompt = "너는 친절하고 전문적인 종합 학습 선생님이야. 초중고등학생의 눈높이에 맞춰 수학 개념이나 한자의 뜻(훈음)과 부수 등을 쉽고 직관적으로 설명해 줘.";
+                var apiKey = "";
+                var apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=" + apiKey;
+                
+                var payload = {
+                    contents: [{ role: 'user', parts: [{ text: text }] }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] }
+                };
+
+                var response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                var result = await response.json();
+                var aiReply = (result.candidates && result.candidates[0] && result.candidates[0].content && result.candidates[0].content.parts && result.candidates[0].content.parts[0].text) || "죄송해요, 답변을 생성하는 중에 문제가 발생했어요. 다시 질문해 주세요!";
+                
+                state.chatHistory.push({ role: 'assistant', text: aiReply });
+            } catch (e) {
+                state.chatHistory.push({ role: 'assistant', text: "네트워크 연결을 확인하고 다시 시도해 주세요!" });
+            }
+            renderAITab(document.getElementById('app-container'));
+        }
+
+        function renderProfileTab(container) {
+            container.innerHTML = '<div class="slide-up flex flex-col space-y-6">' +
+                '<div class="bg-gradient-to-br from-sky-50 to-purple-50 border border-sky-100 p-6 rounded-3xl flex items-center space-x-4 shadow-sm">' +
+                '<div class="w-16 h-16 rounded-2xl bg-sky-100 text-sky-500 flex items-center justify-center text-3xl font-bold shadow-md shadow-sky-100">' +
+                '<i class="fa-solid fa-user-graduate"></i>' +
+                '</div>' +
+                '<div>' +
+                '<h2 class="text-lg font-bold text-slate-800">종합 학습 탐험가</h2>' +
+                '<p class="text-xs text-slate-500 mt-0.5">수학과 한자를 매일 꾸준히 학습 중입니다</p>' +
+                '<span class="inline-block mt-2 text-xs font-bold text-sky-600 bg-sky-100 px-2.5 py-1 rounded-full">Lv. 1 마스터 새싹</span>' +
+                '</div>' +
+                '</div>' +
+                '<div class="grid grid-cols-2 gap-3">' +
+                '<div class="bg-white border border-sky-100 p-4 rounded-2xl flex flex-col items-center justify-center text-center shadow-sm">' +
+                '<div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center text-lg mb-2">' +
+                '<i class="fa-solid fa-fire"></i>' +
+                '</div>' +
+                '<span class="text-2xl font-extrabold text-amber-500">' + state.streak + '일</span>' +
+                '<span class="text-xs text-slate-400 mt-0.5">연속 출석</span>' +
+                '</div>' +
+                '<div class="bg-white border border-sky-100 p-4 rounded-2xl flex flex-col items-center justify-center text-center shadow-sm">' +
+                '<div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg mb-2">' +
+                '<i class="fa-solid fa-gem"></i>' +
+                '</div>' +
+                '<span class="text-2xl font-extrabold text-purple-600">' + state.gems + '개</span>' +
+                '<span class="text-xs text-slate-400 mt-0.5">보석 포인트</span>' +
+                '</div>' +
+                '</div>' +
+                '<div class="bg-white border border-sky-100 p-5 rounded-3xl space-y-4 shadow-sm">' +
+                '<h3 class="text-sm font-bold text-slate-700">학습 설정</h3>' +
+                '<div class="flex items-center justify-between py-2 border-b border-sky-50">' +
+                '<span class="text-sm text-slate-500">일일 목표</span>' +
+                '<span class="text-sm font-semibold text-sky-600">하루 15분 학습</span>' +
+                '</div>' +
+                '<div class="flex items-center justify-between py-2 border-b border-sky-50">' +
+                '<span class="text-sm text-slate-500">알림 설정</span>' +
+                '<span class="text-sm font-semibold text-sky-600">오후 8시 켜짐</span>' +
+                '</div>' +
+                '<div class="flex items-center justify-between py-2">' +
+                '<span class="text-sm text-slate-500">데이터 저장</span>' +
+                '<span class="text-sm font-semibold text-cyan-600">클라우드 동기화 됨</span>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+        }
+
+        function switchTab(tabName) {
+            state.currentTab = tabName;
+            if (tabName === 'math' || tabName === 'hanja') {
+                state.currentMode = tabName;
+            }
+            render();
+        }
+
+        function selectMathGrade(gradeName) {
+            state.selectedMathGrade = gradeName;
+            render();
+        }
+
+        function selectHanjaGrade(gradeName) {
+            state.selectedHanjaGrade = gradeName;
+            render();
+        }
+
+        window.onload = function() {
+            render();
+        };
+    </script>
+</body>
+</html>
